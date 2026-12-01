@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"go/ast"
 	"os"
 	"path/filepath"
@@ -75,11 +76,18 @@ func writeModule(t *testing.T, files map[string]string) string {
 	return dir
 }
 
-// runCLI runs gg-lint with cat and args, and returns stdout, stderr, and
-// the resulting exit code.
-func runCLI(t testing.TB, cat *catalog.Catalog, args ...string) (stdout, stderr string, code int) {
+// runCLIWithRefresh is runCLI with refresh as the instruction refresher.
+func runCLIWithRefresh(t testing.TB, cat *catalog.Catalog, refresh refresher, args ...string) (stdout, stderr string, code int) {
 	t.Helper()
 	var outBuf, errBuf bytes.Buffer
-	code = run(t.Context(), args, &outBuf, &errBuf, cat)
+	code = run(t.Context(), newRootCommand(&outBuf, &errBuf, cat, refresh), args)
 	return outBuf.String(), errBuf.String(), code
+}
+
+// runCLI runs gg-lint with cat and args, and returns stdout, stderr, and
+// the resulting exit code. It never refreshes instruction blocks, so tests
+// cannot touch the developer's own files.
+func runCLI(t testing.TB, cat *catalog.Catalog, args ...string) (stdout, stderr string, code int) {
+	t.Helper()
+	return runCLIWithRefresh(t, cat, func(context.Context) ([]string, error) { return nil, nil }, args...)
 }

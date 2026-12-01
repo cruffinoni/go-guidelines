@@ -155,7 +155,8 @@ are never reported on or counted as scanned.
 ### Coding-agent instructions
 
 `gg-lint harness setup <harness>` adds or updates a short block telling the
-coding agent to run `gg-lint scan --git-changes` before it finishes Go changes.
+coding agent to run `gg-lint scan --git-changes --fail-on=info` before it finishes
+Go changes, fix findings rather than silencing rules, and report false positives.
 The block sits between `<!-- gg-lint:start -->` and `<!-- gg-lint:end -->` lines;
 everything else in the file is left untouched, and rerunning setup is a no-op.
 Harnesses that share a file (for example `AGENTS.md`) share one block. Blocks
@@ -164,6 +165,14 @@ place. If a file has several such blocks, setup replaces them with one block
 while keeping the text between them. Pass the harness as a positional argument
 instead of v0.0.2's `--harness` flag. The old `gg-lint sync-instructions <harness>`
 spelling still works but is deprecated.
+
+Blocks stay current across upgrades: before every other command (`scan`,
+`rules`, `update`, `version`, …), gg-lint rewrites any existing block whose text
+differs from what this version would write, in every harness's user-level file
+and in the project-level files at the Git repository root (or the current
+directory outside a repository). It prints each rewritten path on stderr, only
+warns on failure, and never creates files or adds a block where there is none.
+Project-level symlinks are skipped. `gg-lint harness remove` opts a file out.
 
 `gg-lint harness remove <harness>` removes the managed block, including any
 legacy blocks, without deleting the file or altering other content. This also

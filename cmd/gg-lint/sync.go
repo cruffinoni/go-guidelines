@@ -15,7 +15,11 @@ import (
 
 // instructions is the gg-lint instruction block synced into every harness's
 // instruction file.
-const instructions = "Run `gg-lint scan --git-changes` to check changed Go files before completing Go code changes."
+const instructions = "When you change Go files, run `gg-lint scan --git-changes --fail-on=info` before you report the work as done.\n" +
+	"- Exit 0 means no findings. Exit 1 means findings to fix. Exit 2 is a usage or setup problem: report it instead of retrying blindly.\n" +
+	"- Each finding names a rule ID such as GBP003; `gg-lint rules` lists them all. Fix the code; don't add `--disable-rule`, edit `gg-lint.yaml`, or restructure code just to silence a rule.\n" +
+	"- If you think a finding is a false positive, say so and explain why rather than working around it.\n" +
+	"- If `gg-lint` isn't installed, tell the user instead of skipping the check."
 
 // harnessNames returns the name of every known harness, in name order.
 func harnessNames() []string {
@@ -43,6 +47,19 @@ func projectRoot(ctx context.Context) (string, error) {
 		return "", fmt.Errorf("resolve project root: %w", err)
 	}
 	return root, nil
+}
+
+// refreshInstructions rewrites stale gg-lint blocks that earlier versions
+// wrote into user-level files and into project-level files at the current
+// project root, so changing instructions reaches existing installs. A
+// project root that cannot be resolved, for example without Git, limits the
+// refresh to user-level files.
+func refreshInstructions(ctx context.Context) ([]string, error) {
+	projectDir, err := projectRoot(ctx)
+	if err != nil {
+		projectDir = ""
+	}
+	return harness.RefreshAll(projectDir, instructions)
 }
 
 // runHarnessAction resolves the selected harness and scope before editing.
@@ -100,7 +117,8 @@ func runHarnessAction(cmd *cobra.Command, name string, local, remove bool) error
 func newHarnessActionCommand(name string, remove bool) *cobra.Command {
 	var local bool
 	short := "Add or update the managed gg-lint instructions."
-	details := "For setup, the top-level user directory must already exist."
+	details := "For setup, the top-level user directory must already exist. Every other\n" +
+		"gg-lint command refreshes existing blocks, so they stay current after upgrades."
 	if remove {
 		short = "Remove the managed gg-lint instructions without deleting the file."
 		details = "A missing file or block is a no-op; no files or directories are created."

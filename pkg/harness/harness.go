@@ -48,6 +48,13 @@ type Harness interface {
 	// projectDir is used only for [Local]. Like Sync, Remove wraps
 	// [ErrUnsupportedScope] when the harness has no file for scope.
 	Remove(scope Scope, projectDir string) (path string, changed bool, err error)
+	// Refresh rewrites the managed block in the instruction file for scope
+	// so it holds instructions, but only when the file already has one, so
+	// blocks written by older gg-lint versions stay current. A missing
+	// directory or file, a file without managed blocks, or a project-level
+	// symlink is a no-op, and nothing is created. Like Sync, Refresh wraps
+	// [ErrUnsupportedScope] when the harness has no file for scope.
+	Refresh(scope Scope, projectDir, instructions string) (path string, changed bool, err error)
 }
 
 // All returns every known harness, in name order.
