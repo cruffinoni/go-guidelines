@@ -155,7 +155,8 @@ are never reported on or counted as scanned.
 ### Coding-agent instructions
 
 `gg-lint harness setup <harness>` adds or updates a short block telling the
-coding agent to run `gg-lint scan --git-changes` before it finishes Go changes.
+coding agent to run `gg-lint scan --git-changes --fail-on=info` before it finishes
+Go changes, fix findings rather than silencing rules, and report false positives.
 The block sits between `<!-- gg-lint:start -->` and `<!-- gg-lint:end -->` lines;
 everything else in the file is left untouched, and rerunning setup is a no-op.
 Harnesses that share a file (for example `AGENTS.md`) share one block. Blocks

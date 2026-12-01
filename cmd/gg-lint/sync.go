@@ -15,7 +15,11 @@ import (
 
 // instructions is the gg-lint instruction block synced into every harness's
 // instruction file.
-const instructions = "Run `gg-lint scan --git-changes` to check changed Go files before completing Go code changes."
+const instructions = "When you change Go files, run `gg-lint scan --git-changes --fail-on=info` before you report the work as done.\n" +
+	"- Exit 0 means no findings. Exit 1 means findings to fix. Exit 2 is a usage or setup problem: report it instead of retrying blindly.\n" +
+	"- Each finding names a rule ID such as GBP003; `gg-lint rules` lists them all. Fix the code; don't add `--disable-rule`, edit `gg-lint.yaml`, or restructure code just to silence a rule.\n" +
+	"- If you think a finding is a false positive, say so and explain why rather than working around it.\n" +
+	"- If `gg-lint` isn't installed, tell the user instead of skipping the check."
 
 // harnessNames returns the name of every known harness, in name order.
 func harnessNames() []string {
