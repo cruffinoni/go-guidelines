@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+- Existing gg-lint instruction blocks are refreshed automatically on every
+  command other than `harness`, so prompt changes reach users who already
+  ran `gg-lint harness setup`.
+
 ## [0.0.4] - 2026-11-26
 
 ### Added

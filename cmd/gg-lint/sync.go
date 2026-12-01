@@ -45,6 +45,19 @@ func projectRoot(ctx context.Context) (string, error) {
 	return root, nil
 }
 
+// refreshInstructions rewrites stale gg-lint blocks that earlier versions
+// wrote into user-level files and into project-level files at the current
+// project root, so changing instructions reaches existing installs. A
+// project root that cannot be resolved, for example without Git, limits the
+// refresh to user-level files.
+func refreshInstructions(ctx context.Context) ([]string, error) {
+	projectDir, err := projectRoot(ctx)
+	if err != nil {
+		projectDir = ""
+	}
+	return harness.RefreshAll(projectDir, instructions)
+}
+
 // runHarnessAction resolves the selected harness and scope before editing.
 func runHarnessAction(cmd *cobra.Command, name string, local, remove bool) error {
 	h, ok := harness.Lookup(name)
@@ -100,7 +113,8 @@ func runHarnessAction(cmd *cobra.Command, name string, local, remove bool) error
 func newHarnessActionCommand(name string, remove bool) *cobra.Command {
 	var local bool
 	short := "Add or update the managed gg-lint instructions."
-	details := "For setup, the top-level user directory must already exist."
+	details := "For setup, the top-level user directory must already exist. Every other\n" +
+		"gg-lint command refreshes existing blocks, so they stay current after upgrades."
 	if remove {
 		short = "Remove the managed gg-lint instructions without deleting the file."
 		details = "A missing file or block is a no-op; no files or directories are created."

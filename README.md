@@ -165,6 +165,14 @@ while keeping the text between them. Pass the harness as a positional argument
 instead of v0.0.2's `--harness` flag. The old `gg-lint sync-instructions <harness>`
 spelling still works but is deprecated.
 
+Blocks stay current across upgrades: before every other command (`scan`,
+`rules`, `update`, `version`, …), gg-lint rewrites any existing block whose text
+differs from what this version would write, in every harness's user-level file
+and in the project-level files at the Git repository root (or the current
+directory outside a repository). It prints each rewritten path on stderr, only
+warns on failure, and never creates files or adds a block where there is none.
+Project-level symlinks are skipped. `gg-lint harness remove` opts a file out.
+
 `gg-lint harness remove <harness>` removes the managed block, including any
 legacy blocks, without deleting the file or altering other content. This also
 removes the block for any other harness that shares the file. A missing file
