@@ -118,15 +118,17 @@ func parseBlocks(original []byte, text string, matches [][]int) ([]blockSpan, er
 // render returns original with exactly one managed block holding
 // instructions, replacing every existing block (current or legacy markers)
 // with one at the first block's position, keeping the text between blocks,
-// or appending a block when there is none. It rejects malformed markers; see
-// parseBlocks.
+// or appending a block when there is none. Line endings inside instructions
+// follow the file's, so a CRLF file stays CRLF. It rejects malformed
+// markers; see parseBlocks.
 func render(original []byte, instructions string) ([]byte, bool, error) {
 	text := string(original)
 	newline := "\n"
 	if strings.Contains(text, "\r\n") {
 		newline = "\r\n"
 	}
-	block := []byte(startMarker + newline + instructions + newline + endMarker)
+	body := strings.ReplaceAll(strings.ReplaceAll(instructions, "\r\n", "\n"), "\n", newline)
+	block := []byte(startMarker + newline + body + newline + endMarker)
 
 	matches := markerPattern.FindAllStringSubmatchIndex(text, -1)
 	if len(matches) == 0 {
@@ -456,5 +458,37 @@ func (f instructionFile) Remove(scope Scope, projectDir string) (string, bool, e
 	}
 	target := filepath.Join(dir, filepath.FromSlash(file))
 	changed, err := updateFile(dir, file, false, removeBlocks)
+	return target, changed, err
+}
+
+// Refresh rewrites existing managed blocks to hold instructions without
+// creating anything. It follows a user-level symlink like Sync, but skips a
+// missing or dangling user-level path and a project-level symlink instead of
+// reporting them, since it runs unattended on every gg-lint invocation.
+func (f instructionFile) Refresh(scope Scope, projectDir, instructions string) (string, bool, error) {
+	dir, file, err := f.location(scope, projectDir)
+	if err != nil {
+		return "", false, err
+	}
+	if scope == User {
+		resolvedDir, resolvedFile, err := resolveUserTarget(dir, file)
+		if errors.Is(err, ErrMissingDirectory) || errors.Is(err, fs.ErrNotExist) {
+			return filepath.Join(dir, filepath.FromSlash(file)), false, nil
+		}
+		if err != nil {
+			return "", false, err
+		}
+		dir, file = resolvedDir, resolvedFile
+	}
+	target := filepath.Join(dir, filepath.FromSlash(file))
+	changed, err := updateFile(dir, file, false, func(original []byte) ([]byte, bool, error) {
+		if !markerPattern.Match(original) {
+			return original, false, nil
+		}
+		return render(original, instructions)
+	})
+	if errors.Is(err, ErrSymlinkTarget) {
+		return target, false, nil
+	}
 	return target, changed, err
 }
