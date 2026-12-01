@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.0.5] - 2026-12-01
+
+### Added
+- Version bump to 0.0.5
+
 ## [Unreleased]
 
 ### Added
